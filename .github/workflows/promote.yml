@@ -1,0 +1,58 @@
+name: Promote container
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Versioned public ECR image
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency: apprunner-release
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      TF_VAR_image: ${{ inputs.image }}
+      TF_VAR_environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-1
+      - run: terraform init -backend-config="bucket=$BUCKET" -backend-config="key=$TF_VAR_environment/app.tfstate" -backend-config="region=us-east-1"
+        env:
+          BUCKET: ${{ vars.STATE_BUCKET }}
+      - run: terraform validate
+      - run: terraform plan -out=release.tfplan
+      - run: terraform apply release.tfplan
+      - run: curl --fail --retry 6 --retry-delay 10 "$(terraform output -raw endpoint)"
+  prod:
+    runs-on: ubuntu-latest
+    environment: prod
+    needs: dev
+    env:
+      TF_VAR_image: ${{ inputs.image }}
+      TF_VAR_environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-1
+      - run: terraform init -backend-config="bucket=$BUCKET" -backend-config="key=$TF_VAR_environment/app.tfstate" -backend-config="region=us-east-1"
+        env:
+          BUCKET: ${{ vars.STATE_BUCKET }}
+      - run: terraform validate
+      - run: terraform plan -out=release.tfplan
+      - run: terraform apply release.tfplan
+      - run: curl --fail --retry 6 --retry-delay 10 "$(terraform output -raw endpoint)"
