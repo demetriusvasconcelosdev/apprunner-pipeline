@@ -1,5 +1,3 @@
-variable "environment" { type = string }
-variable "image" { type = string }
 resource "aws_apprunner_service" "release" {
   service_name = "demo-${var.environment}"
   source_configuration {
@@ -15,4 +13,3 @@ resource "aws_apprunner_service" "release" {
     path     = "/health"
   }
 }
-output "endpoint" { value = "https://${aws_apprunner_service.release.service_url}/health" }
