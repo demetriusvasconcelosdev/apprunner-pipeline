@@ -15,3 +15,11 @@ The root module separates provider versions, validated inputs, resources and out
 ## Verification
 
 Run `terraform fmt -check -recursive`, `terraform init -backend=false` and `terraform validate` without deploying resources.
+
+<!-- fluxo -->
+## Exemplo de execução
+
+A configuração separa os ambientes de desenvolvimento e produção. O fluxo manual verifica `/health` em desenvolvimento antes da promoção da imagem. A captura mostra a validação local do Terraform, sem criar recursos na AWS.
+
+![Validação da configuração do App Runner](docs/fluxo/1.png)
+<!-- /fluxo -->
